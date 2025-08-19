@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f4f4f4;
+    }
+    .word-item {
+      margin-bottom: 15px;
+      padding: 10px;
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .correct-answer {
+      color: green;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+    .wrong-answer {
+      color: red;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #results-section {
+      margin-top: 20px;
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Học từ vựng tiếng Anh</h1>
+  <div id="loading" style="text-align: center;">Đang tải...</div>
+  <div id="question-container" class="hidden"></div>
+  
+  <div style="text-align: center; margin-top: 20px;">
+    <button id="submit-button">Nộp bài</button>
+    <button id="new-quiz-button" class="hidden">Bài mới</button>
+  </div>
+  
+  <div id="results-section" class="hidden"></div>
+
+  <script>
+    const appsScriptUrl = 'https://script.google.com/macros/s/AKfycbxDlzxkdrAVdJ6ndxVUt2U5Ls3lk6bKd4tK9I2cZKnvffyISsWEG38RuR6A2ObjtXeSKg/exec'; // **DÁN URL TẠI ĐÂY**
+    let currentWords = [];
+    
+    function loadNewQuiz() {
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('question-container').classList.add('hidden');
+      document.getElementById('submit-button').classList.remove('hidden');
+      document.getElementById('new-quiz-button').classList.add('hidden');
+      document.getElementById('results-section').classList.add('hidden');
+
+      google.script.run
+        .withSuccessHandler(showQuiz)
+        .getRandomWords();
+    }
+    
+    function showQuiz(words) {
+      currentWords = words;
+      const container = document.getElementById('question-container');
+      container.innerHTML = '';
+      words.forEach((word, index) => {
+        const item = document.createElement('div');
+        item.classList.add('word-item');
+        item.innerHTML = `
+          <p>${index + 1}. **${word.vietnamese}**</p>
+          <input type="text" id="answer-${index}" placeholder="Nhập câu trả lời tiếng Anh">
+          <span id="result-${index}"></span>
+        `;
+        container.appendChild(item);
+      });
+      document.getElementById('loading').classList.add('hidden');
+      container.classList.remove('hidden');
+    }
+    
+    function checkAndDisplayAnswers() {
+      const answers = currentWords.map((word, index) => ({
+        vietnameseWord: word.vietnamese,
+        userAnswer: document.getElementById(`answer-${index}`).value
+      }));
+
+      google.script.run
+        .withSuccessHandler(displayResults)
+        .checkAnswers(answers);
+    }
+    
+    function displayResults(data) {
+      const resultsSection = document.getElementById('results-section');
+      const questionContainer = document.getElementById('question-container');
+
+      // Ẩn nút nộp bài và hiển thị nút bài mới
+      document.getElementById('submit-button').classList.add('hidden');
+      document.getElementById('new-quiz-button').classList.remove('hidden');
+
+      // Hiển thị kết quả từng câu
+      data.results.forEach((result, index) => {
+        const resultSpan = document.getElementById(`result-${index}`);
+        if (result.isCorrect) {
+          resultSpan.classList.remove('wrong-answer');
+          resultSpan.classList.add('correct-answer');
+          resultSpan.innerText = 'Chính xác! ✅';
+        } else {
+          resultSpan.classList.remove('correct-answer');
+          resultSpan.classList.add('wrong-answer');
+          resultSpan.innerText = `Sai rồi. Đáp án đúng: "${result.correctAnswer}" ❌`;
+        }
+      });
+      
+      // Hiển thị tổng kết
+      resultsSection.innerHTML = `Kết quả của bạn: **${data.correctCount}/10**`;
+      resultsSection.classList.remove('hidden');
+    }
+
+    document.getElementById('submit-button').addEventListener('click', checkAndDisplayAnswers);
+    document.getElementById('new-quiz-button').addEventListener('click', loadNewQuiz);
+
+    // Tải quiz lần đầu
+    loadNewQuiz();
+    
+  </script>
+</body>
+</html>
